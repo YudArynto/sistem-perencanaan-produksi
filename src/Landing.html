@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Monitoring Produksi - Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #f8fafc; 
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 32px 32px;
+        }
+        .logo-img { max-width: 180px; width: 50%; height: auto; }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-6">
+    <div class="max-w-4xl w-full">
+        <div class="text-center mb-12">
+            <div class="mb-6 flex justify-center">
+                <div class="w-20 h-20 rounded-3xl bg-slate-900 text-white flex items-center justify-center text-4xl font-extrabold shadow-lg">P</div>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-extrabold text-slate-800 mb-3 tracking-tight">Portal Monitoring Produksi</h1>
+            <p class="text-slate-500 font-medium">Demo &bull; Dept. Preparatory</p>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            <!-- Card Modul Sulur -->
+            <a href="<?= getScriptUrl() ?>?modul=sulur" target="_top" class="group block bg-white rounded-3xl shadow-sm hover:shadow-2xl transition-all duration-300 border border-slate-200 hover:border-blue-400 overflow-hidden transform hover:-translate-y-1.5">
+                <div class="p-8 sm:p-10">
+                    <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-3xl mb-6 group-hover:scale-110 transition-transform shadow-inner border border-blue-100">
+                        <i class="fas fa-project-diagram"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-800 mb-3">Monitoring Sulur</h2>
+                    <p class="text-slate-500 text-sm leading-relaxed mb-2">
+                        Monitoring progress penyelesaian beam sulur, hingga pengelolaan stok sulur secara real-time.
+                    </p>
+                </div>
+                <div class="bg-slate-50 px-8 py-4 border-t border-slate-100 flex items-center justify-between group-hover:bg-blue-50 transition-colors">
+                    <span class="text-blue-600 font-bold text-sm uppercase tracking-wider">Buka Modul</span>
+                    <i class="fas fa-arrow-right text-blue-600 transform group-hover:translate-x-2 transition-transform"></i>
+                </div>
+            </a>
+
+            <!-- Card Modul Reguler -->
+            <a href="<?= getScriptUrl() ?>?modul=reguler" target="_top" class="group block bg-white rounded-3xl shadow-sm hover:shadow-2xl transition-all duration-300 border border-slate-200 hover:border-emerald-400 overflow-hidden transform hover:-translate-y-1.5">
+                <div class="p-8 sm:p-10">
+                    <div class="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center text-3xl mb-6 group-hover:scale-110 transition-transform shadow-inner border border-emerald-100">
+                        <i class="fas fa-stream"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-800 mb-3">Monitoring Reguler</h2>
+                    <p class="text-slate-500 text-sm leading-relaxed mb-2">
+                        Modul pemantauan alur produksi <i>Sectional Warping Reguler</i>
+                    </p>
+                </div>
+                <div class="bg-slate-50 px-8 py-4 border-t border-slate-100 flex items-center justify-between group-hover:bg-emerald-50 transition-colors">
+                    <span class="text-emerald-600 font-bold text-sm uppercase tracking-wider">Buka Modul</span>
+                    <i class="fas fa-arrow-right text-emerald-600 transform group-hover:translate-x-2 transition-transform"></i>
+                </div>
+            </a>
+            
+        </div>
+        
+        <div class="mt-12 text-center text-xs text-slate-400">
+            &copy; 2026 Production Planning Demo. All rights reserved.
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<script>window.DEMO_KEY = "planning";</script>
+<script src="data.js"></script>
+<script src="gas-mock.js"></script>
+<script src="server.js"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sistem Monitoring Beam Sulur - Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- TomSelect untuk Dropdown Pencarian Cerdas -->
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        /* Skala UI Global */
+        html { font-size: 12.5px; } 
+        @media (max-width: 768px) { html { font-size: 12.5px; } }
+        
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        @media print {
+            .no-print { display: none !important; }
+            .print-card { border: none !important; box-shadow: none !important; width: 100% !important; }
+        }
+        /* Styling TomSelect */
+        .ts-control { border-radius: 0.75rem !important; border-color: #e2e8f0 !important; padding: 0.75rem 1rem !important; font-size: 0.875rem !important; font-family: inherit !important; box-shadow: none !important; }
+        .ts-control.focus { border-color: #3b82f6 !important; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important; }
+        .ts-dropdown { border-radius: 0.75rem !important; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); border-color: #e2e8f0 !important; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden text-gray-800">
+
+    <!-- Sidebar Left Menu -->
+    <aside class="w-64 bg-slate-900 text-white flex flex-col shadow-2xl flex-shrink-0 transition-all duration-300 z-20 absolute md:relative h-full -translate-x-full md:translate-x-0" id="sidebar">
+        <div id="sidebar-header" class="p-6 flex flex-row items-center justify-between border-b border-slate-800 transition-all duration-300">
+            <div class="flex items-center space-x-3 hide-on-min overflow-hidden">
+                <div class="w-8 h-8 rounded-lg bg-blue-500 flex items-center justify-center text-white font-bold text-lg shadow-lg shrink-0">P</div>
+                <h2 class="text-xl font-bold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-teal-400 whitespace-nowrap">PLANNER</h2>
+            </div>
+            <div class="w-8 h-8 rounded-lg bg-blue-500 items-center justify-center text-white font-bold text-lg shadow-lg shrink-0 hidden show-on-min flex">P</div>
+            
+            <button class="hidden md:block text-slate-400 hover:text-white transition focus:outline-none shrink-0" onclick="toggleDesktopSidebar()" title="Minimize Sidebar">
+                <i class="fas fa-bars text-lg"></i>
+            </button>
+            <button class="md:hidden text-gray-300 hover:text-white focus:outline-none" onclick="toggleSidebar()">
+                <i class="fas fa-bars text-xl"></i>
+            </button>
+        </div>
+        
+        <div class="px-6 py-4 text-xs font-semibold text-slate-400 uppercase tracking-wider hide-on-min whitespace-nowrap overflow-hidden">Dept. Preparatory </div>
+        <div class="py-2 hidden show-on-min border-b border-slate-800 mb-2"></div>
+
+        <nav class="flex-1 space-y-1 px-4 overflow-y-auto overflow-x-hidden pb-4" id="sidebar-nav">
+            <a href="#" onclick="switchView('dashboard')" class="nav-link flex items-center px-4 py-3 rounded-xl bg-blue-600 text-white shadow-lg shadow-blue-500/20 font-medium transition" title="Dashboard">
+                <i class="fas fa-home w-6 text-center text-lg shrink-0"></i> <span class="hide-on-min ml-3 whitespace-nowrap">Dashboard</span>
+            </a>
+            <a href="#" onclick="switchView('planning')" class="nav-link flex items-center px-4 py-3 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white font-medium transition" title="Planning">
+                <i class="fas fa-clipboard-list w-6 text-center text-lg shrink-0"></i> <span class="hide-on-min ml-3 whitespace-nowrap">Planning</span>
+            </a>
+            <a href="#" onclick="switchView('progress')" class="nav-link flex items-center px-4 py-3 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white font-medium transition" title="Input Progress Sulur">
+                <i class="fas fa-tasks w-6 text-center text-lg shrink-0"></i> <span class="hide-on-min ml-3 whitespace-nowrap">Input Progress Sulur</span>
+            </a>
+            <a href="#" onclick="switchView('stok')" id="nav-stok-link" class="nav-link flex items-center px-4 py-3 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white font-medium transition" title="Stok Beam Sulur">
+                <div class="relative shrink-0 flex items-center justify-center w-6">
+                    <i class="fas fa-cubes text-center text-lg"></i>
+                    <span id="badge-stok-dot" class="hidden absolute -top-1.5 -right-1 w-2.5 h-2.5 bg-amber-500 border-2 border-slate-900 rounded-full show-on-min"></span>
+                </div>
+                <span class="hide-on-min ml-3 whitespace-nowrap flex-1 flex justify-between items-center">
+                    Stok Beam Sulur
+                    <span id="badge-stok-count" class="bg-amber-500 text-slate-900 text-xxs font-extrabold px-2 py-0.5 rounded-full ml-2">0</span>
+                </span>
+            </a>
+            <a href="#" onclick="switchView('monitoring')" class="nav-link flex items-center px-4 py-3 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white font-medium transition" title="Monitoring Sulur">
+                <i class="fas fa-chart-line w-6 text-center text-lg shrink-0"></i> <span class="hide-on-min ml-3 whitespace-nowrap">Monitoring Sulur</span>
+            </a>
+            <a href="#" onclick="switchView('warna')" class="nav-link flex items-center px-4 py-3 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white font-medium transition" title="Kebutuhan Warna">
+                <i class="fas fa-palette w-6 text-center text-lg shrink-0"></i> <span class="hide-on-min ml-3 whitespace-nowrap">Kebutuhan Warna</span>
+            </a>
+            <a href="#" onclick="switchView('laporan')" class="nav-link flex items-center px-4 py-3 rounded-xl text-slate-300 hover:bg-slate-800 hover:text-white font-medium transition" title="Menu Laporan">
+                <i class="fas fa-file-invoice w-6 text-center text-lg shrink-0"></i> <span class="hide-on-min ml-3 whitespace-nowrap">Menu Laporan</span>
+            </a>
+            
+            <!-- TOMBOL GANTI MODUL - Tidak terpengaruh class 'nav-link' di Javascript -->
+            <div class="mt-4 pt-4 border-t border-slate-800">
+                <a href="index.html" target="_top" class="flex items-center px-4 py-3 rounded-xl text-rose-300 hover:bg-rose-900/40 hover:text-white font-medium transition" title="Kembali ke Portal Modul">
+                    <i class="fas fa-exchange-alt w-6 text-center text-lg shrink-0"></i> <span class="hide-on-min ml-3 whitespace-nowrap">Ganti Modul</span>
+                </a>
+            </div>
+        </nav>
+        <div class="p-4 border-t border-slate-800 text-xs text-slate-400 text-center transition-all duration-300">
+            <span class="hide-on-min whitespace-nowrap">Yud; 2026</span>
+            <span class="hidden show-on-min font-bold cursor-help" title="Yud; 2026">Y;26</span>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 flex flex-col h-full overflow-hidden">
+        <header class="bg-white border-b border-slate-200 z-10 p-3 sm:p-4 flex items-center justify-between flex-shrink-0 no-print shadow-sm">
+            <div class="flex items-center">
+                <button class="md:hidden text-gray-600 hover:text-gray-900 mr-3 sm:mr-4" onclick="toggleSidebar()">
+                    <i class="fas fa-bars text-lg sm:text-xl"></i>
+                </button>
+                <h1 id="page-title" class="text-base sm:text-xl font-bold text-slate-800">Dashboard Utama</h1>
+            </div>
+            <div class="flex items-center space-x-2 sm:space-x-4">
+                <span class="hidden sm:inline-block text-xs sm:text-sm font-semibold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-lg" id="current-date"></span>
+                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold shadow shadow-blue-500/30">
+                    <i class="fas fa-industry text-sm sm:text-base"></i>
+                </div>
+            </div>
+        </header>
+
+        <div id="content-area" class="flex-1 overflow-y-auto p-3 md:p-6 pb-20">
+            
+            <!-- DASHBOARD VIEW -->
+            <div id="view-dashboard" class="view-section fade-in">
+                <!-- Info KPI Cards -->
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 mb-6">
+                    <div class="bg-white rounded-xl sm:rounded-2xl shadow-sm p-3 sm:p-4 border border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-0">
+                        <div><p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Planning</p><h3 class="text-lg sm:text-xl font-bold text-slate-800 mt-0.5 sm:mt-1" id="kpi-total">0</h3></div>
+                        <div class="w-8 h-8 sm:w-10 sm:h-10 bg-blue-50 text-blue-600 rounded-lg sm:rounded-xl flex items-center justify-center text-base sm:text-lg shadow-inner self-end sm:self-auto"><i class="fas fa-folder-open"></i></div>
+                    </div>
+                    <div class="bg-white rounded-xl sm:rounded-2xl shadow-sm p-3 sm:p-4 border border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-0">
+                        <div><p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">IKT Lunas</p><h3 class="text-lg sm:text-xl font-bold text-emerald-600 mt-0.5 sm:mt-1" id="kpi-lunas">0</h3></div>
+                        <div class="w-8 h-8 sm:w-10 sm:h-10 bg-emerald-50 text-emerald-600 rounded-lg sm:rounded-xl flex items-center justify-center text-base sm:text-lg shadow-inner self-end sm:self-auto"><i class="fas fa-check-circle"></i></div>
+                    </div>
+                    <div class="bg-white rounded-xl sm:rounded-2xl shadow-sm p-3 sm:p-4 border border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-0">
+                        <div><p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Belum Lunas</p><h3 class="text-lg sm:text-xl font-bold text-rose-600 mt-0.5 sm:mt-1" id="kpi-belum">0</h3></div>
+                        <div class="w-8 h-8 sm:w-10 sm:h-10 bg-rose-50 text-rose-600 rounded-lg sm:rounded-xl flex items-center justify-center text-base sm:text-lg shadow-inner self-end sm:self-auto"><i class="fas fa-clock"></i></div>
+                    </div>
+                    <div class="bg-white rounded-xl sm:rounded-2xl shadow-sm p-3 sm:p-4 border border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-0">
+                        <div><p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Sulur Songket</p><h3 class="text-lg sm:text-xl font-bold text-indigo-600 mt-0.5 sm:mt-1" id="kpi-songket">0</h3></div>
+                        <div class="w-8 h-8 sm:w-10 sm:h-10 bg-indigo-50 text-indigo-600 rounded-lg sm:rounded-xl flex items-center justify-center text-base sm:text-lg shadow-inner self-end sm:self-auto"><i class="fas fa-puzzle-piece"></i></div>
+                    </div>
+                    <div class="bg-white rounded-xl sm:rounded-2xl shadow-sm p-3 sm:p-4 border border-slate-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-0">
+                        <div><p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Sulur Letter</p><h3 class="text-lg sm:text-xl font-bold text-cyan-600 mt-0.5 sm:mt-1" id="kpi-letter">0</h3></div>
+                        <div class="w-8 h-8 sm:w-10 sm:h-10 bg-cyan-50 text-cyan-600 rounded-lg sm:rounded-xl flex items-center justify-center text-base sm:text-lg shadow-inner self-end sm:self-auto"><i class="fas fa-font"></i></div>
+                    </div>
+                    <div class="bg-gradient-to-br from-amber-50 to-orange-50 rounded-xl sm:rounded-2xl shadow-sm p-3 sm:p-4 border border-amber-100 flex flex-col sm:flex-row items-start sm:items-center justify-between col-span-2 md:col-span-1 gap-2 sm:gap-0">
+                        <div><p class="text-[10px] font-bold text-amber-700 uppercase tracking-wider">Stok Beam</p><h3 class="text-lg sm:text-xl font-bold text-amber-800 mt-0.5 sm:mt-1" id="kpi-stok">0 <span class="text-xs font-normal text-amber-600">unit</span></h3></div>
+                        <div class="w-8 h-8 sm:w-10 sm:h-10 bg-amber-500 text-white rounded-lg sm:rounded-xl flex items-center justify-center text-base sm:text-lg shadow self-end sm:self-auto"><i class="fas fa-cubes"></i></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 lg:col-span-2 flex flex-col">
+                        <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50 rounded-t-2xl">
+                            <h3 class="font-bold text-slate-800 flex items-center"><i class="fas fa-hourglass-half text-rose-500 mr-2"></i>Prioritas Produksi (Mendekati Tanggal Habis Beam)</h3>
+                            <span class="text-xs bg-rose-100 text-rose-800 px-2.5 py-1 rounded-full font-semibold">Mendesak Habis</span>
+                        </div>
+                        <div class="p-5 flex-1 overflow-y-auto max-h-[400px]"> 
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-slate-100">
+                                    <thead>
+                                        <tr class="text-xs font-bold text-slate-400 uppercase tracking-wider text-left">
+                                            <th class="py-3">No IKT</th>
+                                            <th class="py-3">Mesin / Jenis</th>
+                                            <th class="py-3">Tanggal Habis Beam</th>
+                                            <th class="py-3 text-right">Sisa Panjang (m)</th>
+                                            <th class="py-3 text-center">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dash-priority-table" class="divide-y divide-slate-100 text-sm">
+                                        <!-- Dinamis via JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 flex flex-col">
+                        <div class="p-5 border-b border-slate-100 bg-slate-50/50 rounded-t-2xl">
+                            <h3 class="font-bold text-slate-800">Komposisi Status IKT</h3>
+                        </div>
+                        <div class="p-6 flex-1 flex items-center justify-center min-h-[250px]">
+                            <canvas id="statusChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DATA PLANNING VIEW -->
+            <div id="view-planning" class="view-section hidden fade-in">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        <div class="relative w-full sm:w-80">
+                            <i class="fas fa-search absolute left-3.5 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                            <input type="text" id="search-planning" onkeyup="filterPlanningTable()" placeholder="Cari Nomor IKT..." class="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm">
+                        </div>
+                        <button onclick="openModalPlanning()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-semibold text-sm transition shadow-lg shadow-blue-500/10 flex items-center">
+                            <i class="fas fa-plus mr-2"></i> Tambah Planning
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-200 text-left text-xs sm:text-sm" id="table-planning-root">
+                            <thead class="bg-slate-50 font-semibold text-slate-500">
+                                <tr>
+                                    <th class="px-4 py-4">Nomor IKT</th>
+                                    <th class="px-4 py-4">No Mesin</th>
+                                    <th class="px-4 py-4">Informasi Sulur</th>
+                                    <th class="px-4 py-4 text-center">Kategori</th>
+                                    <th class="px-4 py-4 text-right">Target Sulur (m)</th>
+                                    <th class="px-4 py-4">Tgl Habis Beam</th>
+                                    <th class="px-4 py-4">Tgl Pembuatan</th>
+                                    <th class="px-4 py-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-planning" class="divide-y divide-slate-100 text-slate-700">
+                                <!-- Dinamis via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- INPUT PROGRESS VIEW -->
+            <div id="view-progress" class="view-section hidden fade-in">
+                <div class="max-w-2xl mx-auto bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden">
+                    <div class="p-6 bg-slate-900 text-white flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center text-white text-lg shadow-lg">
+                            <i class="fas fa-plus-circle"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-bold">Input Pencapaian Beam Sulur</h2>
+                            <p class="text-xs text-slate-400">Laporkan penyelesaian beam sulur baru (Masuk Gudang Sementara)</p>
+                        </div>
+                    </div>
+                    <form id="form-progress" onsubmit="submitProgress(event)" class="p-6 space-y-5">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Pilih Nomor IKT & Jenis</label>
+                                <select id="prog-ikt" required class="w-full text-sm" placeholder="Ketik / Pilih Nomor IKT...">
+                                    <option value="">-- Ketik / Pilih Nomor IKT Rencana --</option>
+                                    <!-- Dinamis via JS -->
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Nomor Beam</label>
+                                <input type="text" id="prog-no-beam" required placeholder="Contoh: B-01" class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm">
+                            </div>
+                        </div>
+                        
+                        <div id="prog-info" class="p-3 bg-blue-50/50 rounded-xl border border-blue-100 text-xs text-blue-700 hidden flex justify-between">
+                            <span>Target Aktual: <strong id="prog-info-target">0</strong> m</span>
+                            <span>Sisa Kebutuhan: <strong id="prog-info-sisa" class="text-red-600">0</strong> m</span>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Tanggal Selesai Pembuatan</label>
+                                <input type="date" id="prog-tanggal" required class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Panjang Sulur Dibuat (meter)</label>
+                                <input type="number" id="prog-panjang" required min="1" placeholder="Masukkan meter (contoh: 2500)" class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Keterangan Catatan Tambahan (Opsional)</label>
+                            <input type="text" id="prog-ket" placeholder="Misal: Operator shift B" class="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-sm">
+                        </div>
+                        <div class="pt-4 border-t border-slate-100 flex justify-end">
+                            <button type="submit" id="btn-submit-prog" class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-xl font-bold text-sm transition shadow-lg shadow-emerald-500/15 w-full md:w-auto">
+                                <i class="fas fa-save mr-2"></i> Simpan & Masukkan ke Stok Gudang
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- STOK SULUR VIEW -->
+            <div id="view-stok" class="view-section hidden fade-in">
+                <!-- Stok KPI summary banner -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 flex items-center justify-between">
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Beam</p>
+                            <h3 class="text-xl font-bold text-slate-800 mt-1" id="stok-kpi-unit">0 Unit</h3>
+                        </div>
+                        <div class="w-10 h-10 bg-slate-50 text-slate-600 rounded-xl flex items-center justify-center text-lg shadow-inner"><i class="fas fa-boxes"></i></div>
+                    </div>
+                    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 flex items-center justify-between">
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Stok Songket</p>
+                            <h3 class="text-xl font-bold text-indigo-600 mt-1" id="stok-kpi-songket">0 Unit</h3>
+                        </div>
+                        <div class="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center text-lg shadow-inner"><i class="fas fa-puzzle-piece"></i></div>
+                    </div>
+                    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 flex items-center justify-between">
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Stok SN/Letter</p>
+                            <h3 class="text-xl font-bold text-cyan-600 mt-1" id="stok-kpi-sn">0 Unit</h3>
+                        </div>
+                        <div class="w-10 h-10 bg-cyan-50 text-cyan-600 rounded-xl flex items-center justify-center text-lg shadow-inner"><i class="fas fa-font"></i></div>
+                    </div>
+                    <div class="bg-white rounded-2xl shadow-sm p-4 border border-slate-100 flex items-center justify-between">
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Sudah Diambil</p>
+                            <h3 class="text-xl font-bold text-emerald-600 mt-1" id="stok-kpi-taken">0 Unit</h3>
+                        </div>
+                        <div class="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-lg shadow-inner"><i class="fas fa-truck-loading"></i></div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden mb-6">
+                    <div class="p-5 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <h3 class="font-bold text-slate-800">Daftar Beam Sulur yang Siap di Gudang</h3>
+                        </div>
+                        <div class="relative w-full md:w-64">
+                            <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                            <input type="text" id="search-stok" onkeyup="filterStokTable()" placeholder="Cari No IKT atau No Beam..." class="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-blue-500/20">
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-200 text-left text-sm" id="table-stok-root">
+                            <thead class="bg-slate-50 font-semibold text-slate-500">
+                                <tr>
+                                    <th class="px-4 py-3">No IKT & Mesin</th>
+                                    <th class="px-4 py-3">No Beam</th>
+                                    <th class="px-4 py-3">Info Sulur</th>
+                                    <th class="px-4 py-3 text-right">Panjang Beam (m)</th>
+                                    <th class="px-4 py-3">Tanggal Produksi</th>
+                                    <th class="px-4 py-3 text-center">Tindakan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-stok" class="divide-y divide-slate-100 text-slate-700">
+                                <!-- Dinamis via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 bg-slate-50/50">
+                        <h3 class="font-bold text-slate-800">Riwayat Pengambilan Beam (Telah Diproses)</h3>
+                        <p class="text-xs text-slate-500 mt-1">Daftar beam sulur yang telah keluar dari gudang menuju mesin warping</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
+                            <thead class="bg-slate-50 text-slate-500 font-bold">
+                                <tr>
+                                    <th class="px-5 py-3">No IKT & Mesin</th>
+                                    <th class="px-5 py-3">No Beam</th>
+                                    <th class="px-5 py-3">Info Sulur</th>
+                                    <th class="px-5 py-3 text-right">Panjang (m)</th>
+                                    <th class="px-5 py-3">Tanggal Selesai</th>
+                                    <th class="px-5 py-3">Tanggal Diambil</th>
+                                    <th class="px-5 py-3">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-riwayat-stok" class="divide-y divide-slate-100 text-slate-600">
+                                <!-- Dinamis via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MONITORING VIEW -->
+            <div id="view-monitoring" class="view-section hidden fade-in">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="filterMonitoring('all')" class="mon-filter px-4 py-2 rounded-xl text-xs font-bold transition duration-200 bg-slate-900 text-white">Semua</button>
+                            <button onclick="filterMonitoring('Belum Lunas')" class="mon-filter px-4 py-2 rounded-xl text-xs font-bold transition duration-200 bg-slate-100 text-slate-600 hover:bg-slate-200">🚩 Belum Lunas</button>
+                            <button onclick="filterMonitoring('Hampir Lunas')" class="mon-filter px-4 py-2 rounded-xl text-xs font-bold transition duration-200 bg-slate-100 text-slate-600 hover:bg-slate-200">⚠️ Hampir Lunas</button>
+                            <button onclick="filterMonitoring('Lunas')" class="mon-filter px-4 py-2 rounded-xl text-xs font-bold transition duration-200 bg-slate-100 text-slate-600 hover:bg-slate-200">✅ Lunas</button>
+                        </div>
+                        <div class="flex items-center gap-3 w-full md:w-auto">
+                            <div class="relative w-full md:w-64">
+                                <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                                <input type="text" id="search-monitoring" onkeyup="filterMonitoringSearch()" placeholder="Cari No IKT..." class="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-blue-500/20">
+                            </div>
+                            <button onclick="exportTableToCSV('monitoring-table-data', 'Monitoring_Sulur.csv')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-lg shadow-emerald-500/10 flex items-center shrink-0">
+                                <i class="fas fa-file-excel mr-2"></i> Ekspor
+                            </button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-200 text-left text-sm" id="monitoring-table-data">
+                            <thead class="bg-slate-50 font-semibold text-slate-500">
+                                <tr>
+                                    <th class="px-4 py-3">No IKT</th>
+                                    <th class="px-4 py-3">Mesin & Kategori</th>
+                                    <th class="px-4 py-3">Info Sulur</th>
+                                    <th class="px-4 py-3 text-right">Target Sulur (m)</th>
+                                    <th class="px-4 py-3 text-right">Sudah Dibuat (m)</th>
+                                    <th class="px-4 py-3 text-right">Sisa (m)</th>
+                                    <th class="px-4 py-3 text-center">Tgl Pembuatan</th>
+                                    <th class="px-4 py-3 w-36">Persentase</th>
+                                    <th class="px-4 py-3 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-monitoring" class="divide-y divide-slate-100 text-slate-700">
+                                <!-- Dinamis via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KEBUTUHAN WARNA VIEW -->
+            <div id="view-warna" class="view-section hidden fade-in">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                        <div class="p-5 border-b border-slate-100 bg-slate-50/50">
+                            <h3 class="font-bold text-slate-800">Rekap Kebutuhan Warna Benang (Individual)</h3>
+                            <p class="text-xs text-slate-500 mt-1">Penghitungan sisa kebutuhan benang yang dipecah per warna spesifik (Hanya data belum lunas)</p>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                                <thead class="bg-slate-50 font-semibold text-slate-500">
+                                    <tr>
+                                        <th class="px-6 py-4">Warna</th>
+                                        <th class="px-6 py-4 text-center">Jumlah IKT Terkait</th>
+                                        <th class="px-6 py-4 text-right">Total Sisa Kebutuhan (m)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-warna" class="divide-y divide-slate-100 text-slate-700">
+                                    <!-- Dinamis via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 flex flex-col">
+                        <div class="p-5 border-b border-slate-100 bg-slate-50/50">
+                            <h3 class="font-bold text-slate-800">Visualisasi Kebutuhan Warna Benang</h3>
+                        </div>
+                        <div class="p-6 flex-1 flex items-center justify-center min-h-[300px]">
+                            <canvas id="colorChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LAPORAN VIEW -->
+            <div id="view-laporan" class="view-section hidden fade-in">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden mb-6 no-print">
+                    <div class="p-5 border-b border-slate-100 bg-slate-50/50">
+                        <h3 class="font-bold text-slate-800">Filter Laporan Kinerja Produksi</h3>
+                    </div>
+                    <div class="p-5 grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Rentang Laporan</label>
+                            <select id="report-type" onchange="adjustReportDates()" class="w-full p-2.5 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-sm">
+                                <option value="all">Semua Data</option>
+                                <option value="daily">Harian</option>
+                                <option value="weekly">Mingguan (7 Hari Terakhir)</option>
+                                <option value="monthly">Bulanan</option>
+                            </select>
+                        </div>
+                        <div id="report-date-container" class="hidden">
+                            <label id="report-date-label" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Pilih Tanggal</label>
+                            <input type="date" id="report-date-picker" class="w-full p-2.5 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-sm">
+                        </div>
+                        <div id="report-month-container" class="hidden">
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Pilih Bulan</label>
+                            <input type="month" id="report-month-picker" class="w-full p-2.5 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-sm">
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="generateReport()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-semibold text-sm transition shadow-lg shadow-blue-500/10 flex-1">
+                                <i class="fas fa-sync mr-1.5"></i> Proses
+                            </button>
+                            <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl font-semibold text-sm transition flex-1">
+                                <i class="fas fa-print mr-1.5"></i> Cetak/PDF
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden print-card">
+                    <div class="p-6 border-b border-slate-100 flex flex-col items-center justify-center text-center">
+                        <h2 class="text-xl font-bold text-slate-900">LAPORAN PRODUKSI BEAM SULUR DEPT. PERSIAPAN</h2>
+                        <h4 class="text-sm font-semibold text-slate-500 mt-1">DEMO PORTOFOLIO</h4>
+                        <p class="text-xs text-slate-400 mt-2" id="report-period-info">Periode: Semua Riwayat Transaksi</p>
+                    </div>
+                    <div class="p-5">
+                        <div class="grid grid-cols-3 gap-4 mb-6 border-b border-t border-slate-100 py-4">
+                            <div class="text-center">
+                                <p class="text-xs text-slate-400 font-semibold uppercase">Total IKT Berjalan</p>
+                                <h4 class="text-lg font-bold text-slate-800" id="rep-kpi-total">0</h4>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-xs text-slate-400 font-semibold uppercase">Panjang Diproduksi</p>
+                                <h4 class="text-lg font-bold text-emerald-600" id="rep-kpi-panjang">0 m</h4>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-xs text-slate-400 font-semibold uppercase">Sisa Belum Selesai</p>
+                                <h4 class="text-lg font-bold text-rose-500" id="rep-kpi-sisa">0 m</h4>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+                                <thead class="bg-slate-50 font-semibold text-slate-500">
+                                    <tr>
+                                        <th class="px-4 py-3">No IKT</th>
+                                        <th class="px-4 py-3">Info Sulur</th>
+                                        <th class="px-4 py-3 text-right">Target Sulur (m)</th>
+                                        <th class="px-4 py-3 text-right">Sudah Dibuat (m)</th>
+                                        <th class="px-4 py-3 text-right">Sisa (m)</th>
+                                        <th class="px-4 py-3 text-center">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-laporan-body" class="divide-y divide-slate-100 text-slate-700">
+                                    <!-- Dinamis via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Input/Edit Planning -->
+    <div id="modal-planning" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center backdrop-blur-sm p-3 sm:p-0">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-auto sm:mx-4 transform transition-all overflow-hidden border border-slate-100 max-h-[90vh] flex flex-col">
+            <div class="px-4 py-3 sm:px-6 sm:py-4 bg-slate-900 text-white flex justify-between items-center shrink-0">
+                <h3 class="font-bold text-sm sm:text-base" id="modal-planning-title">Tambah Perencanaan Baru (PPIC)</h3>
+                <button onclick="closeModal('modal-planning')" class="text-slate-400 hover:text-rose-400 transition"><i class="fas fa-times text-lg sm:text-xl"></i></button>
+            </div>
+            <div class="overflow-y-auto p-4 sm:p-6">
+                <form id="form-add-planning" onsubmit="submitPlanning(event)" class="space-y-3 sm:space-y-4">
+                    <input type="hidden" id="plan-id">
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Nomor IKT</label>
+                            <input type="text" id="plan-ikt" required placeholder="Masukkan nomor IKT..." class="w-full p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Jenis Sulur</label>
+                            <select id="plan-jenis" required class="w-full p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm" onchange="calculateTarget()">
+                                <option value="Songket">Sulur Songket</option>
+                                <option value="Letter">Sulur Letter</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Kategori Sulur</label>
+                        <select id="plan-kategori" required class="w-full p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm">
+                            <option value="Reguler">Reguler</option>
+                            <option value="NBB">NBB (Naik Beam Baru)</option>
+                        </select>
+                        <p class="text-[10px] text-slate-400 mt-1">*Jika NBB, otomatis berubah Reguler saat sulur dibuat.</p>
+                    </div>
+                    
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Komposisi Warna & Total Helai</label>
+                            <button type="button" onclick="addNewColorField()" class="text-blue-600 hover:text-blue-800 text-xs font-bold flex items-center gap-1 bg-blue-100 px-2 py-1 rounded">
+                                <i class="fas fa-plus-circle"></i> Tambah
+                            </button>
+                        </div>
+                        <div id="warna-inputs-container" class="space-y-2">
+                            <div class="flex items-center gap-2 color-row">
+                                <input type="text" placeholder="Warna (Misal: Merah)" required class="warna-input-field w-[55%] p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm">
+                                <input type="number" placeholder="Jml Helai" required min="1" class="helai-input-field w-[35%] p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm">
+                                <span class="w-8 shrink-0"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Panjang Beam Warping (m)</label>
+                            <input type="number" id="plan-panjang" required min="1" placeholder="Contoh: 5000" class="w-full p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm" oninput="calculateTarget()">
+                            <div class="mt-1.5 text-[11px] font-bold text-indigo-600 hidden" id="target-sulur-wrapper">
+                                Target Aktual Sulur: <span id="target-sulur-val">0</span> m
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Tanggal Rencana Rilis</label>
+                            <input type="date" id="plan-tgl" required class="w-full p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Nomor Mesin</label>
+                            <input type="text" id="plan-mesin" required placeholder="Contoh: M-01" class="w-full p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Tgl Habis Beam</label>
+                            <input type="date" id="plan-tgl-habis" required class="w-full p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm">
+                        </div>
+                    </div>
+                    
+                    <div class="pt-4 flex justify-end gap-2 border-t border-slate-100 mt-2">
+                        <button type="button" onclick="closeModal('modal-planning')" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg font-bold hover:bg-slate-200 text-sm transition">Batal</button>
+                        <button type="submit" id="btn-submit-plan" class="px-4 py-2 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 transition text-sm shadow-md">Simpan Data</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Ambil Beam Dari Stok Gudang -->
+    <div id="modal-ambil-beam" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center backdrop-blur-sm p-3 sm:p-0">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm mx-auto sm:mx-4 transform transition-all overflow-hidden border border-slate-100">
+            <div class="px-4 py-3 sm:px-6 sm:py-4 bg-slate-900 text-white flex justify-between items-center">
+                <h3 class="font-bold text-sm sm:text-base">Disposisi Pengambilan Beam</h3>
+                <button onclick="closeModal('modal-ambil-beam')" class="text-slate-400 hover:text-rose-400 transition"><i class="fas fa-times text-lg sm:text-xl"></i></button>
+            </div>
+            <form id="form-ambil-beam" onsubmit="submitTakeBeam(event)" class="p-4 sm:p-6 space-y-4">
+                <input type="hidden" id="take-progress-id">
+                <div class="p-3 bg-amber-50 rounded-xl border border-amber-100 text-xs text-amber-800">
+                    <p class="font-bold mb-1">Detail Beam Sulur:</p>
+                    <p>No IKT: <strong id="take-info-ikt"></strong></p>
+                    <p>No Beam: <strong id="take-info-beam"></strong></p>
+                    <p>Panjang Beam: <strong id="take-info-panjang"></strong> m</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Tanggal Pengambilan (Proses Warping)</label>
+                    <input type="date" id="take-date-picker" required class="w-full p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm">
+                </div>
+                <div class="pt-4 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('modal-ambil-beam')" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg font-bold text-sm transition">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-amber-600 text-white rounded-lg font-bold hover:bg-amber-700 text-sm transition shadow-md">Konfirmasi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Edit & Hapus Progress (Dari Stok Gudang) -->
+    <div id="modal-edit-progress" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center backdrop-blur-sm p-3 sm:p-0">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-auto sm:mx-4 transform transition-all overflow-hidden border border-slate-100 max-h-[90vh] flex flex-col">
+            <div class="px-4 py-3 sm:px-6 sm:py-4 bg-slate-900 text-white flex justify-between items-center shrink-0">
+                <h3 class="font-bold text-sm sm:text-base">Edit Data Beam Sulur</h3>
+                <button onclick="closeModal('modal-edit-progress')" class="text-slate-400 hover:text-rose-400 transition"><i class="fas fa-times text-lg sm:text-xl"></i></button>
+            </div>
+            <div class="overflow-y-auto p-4 sm:p-6">
+                <form id="form-edit-progress" onsubmit="submitEditProgress(event)" class="space-y-4">
+                    <input type="hidden" id="edit-prog-id">
+                    
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Nomor IKT & Jenis</label>
+                        <input type="text" id="edit-prog-ikt" disabled class="w-full p-2.5 border border-slate-200 rounded-lg bg-slate-100 text-slate-500 cursor-not-allowed outline-none text-sm font-semibold">
+                        <p class="text-[10px] text-slate-400 mt-1">*Nomor IKT dan Jenis tidak dapat diubah. Hapus dan buat laporan ulang jika IKT salah/tertukar.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Nomor Beam</label>
+                            <input type="text" id="edit-prog-no-beam" required class="w-full p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Panjang Aktual (m)</label>
+                            <input type="number" id="edit-prog-panjang" required min="1" class="w-full p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm">
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Tgl Pembuatan</label>
+                            <input type="date" id="edit-prog-tanggal" required class="w-full p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Keterangan</label>
+                            <input type="text" id="edit-prog-ket" class="w-full p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm">
+                        </div>
+                    </div>
+                    
+                    <div class="pt-4 flex justify-between items-center border-t border-slate-100 mt-2">
+                        <button type="button" onclick="deleteProgressData()" class="px-4 py-2 bg-rose-50 text-rose-600 rounded-lg font-bold hover:bg-rose-100 text-sm transition border border-rose-100"><i class="fas fa-trash-alt mr-1"></i> Hapus</button>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="closeModal('modal-edit-progress')" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg font-bold hover:bg-slate-200 text-sm transition">Batal</button>
+                            <button type="submit" id="btn-submit-edit-prog" class="px-4 py-2 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 transition text-sm shadow-md">Update Data</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="custom-confirm-modal" class="fixed inset-0 bg-slate-900/60 z-[100] hidden flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden border border-slate-100 p-6 text-center transform transition-all scale-95">
+            <div class="w-14 h-14 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center text-2xl mx-auto mb-4">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 mb-1" id="confirm-title">Konfirmasi</h3>
+            <p class="text-sm text-slate-500 mb-6" id="confirm-message">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+            <div class="flex gap-3 justify-center">
+                <button id="btn-confirm-cancel" onclick="closeConfirm(false)" class="px-5 py-2.5 bg-slate-100 text-slate-700 rounded-xl font-bold hover:bg-slate-200 text-sm transition flex-1">Batal</button>
+                <button id="btn-confirm-yes" onclick="closeConfirm(true)" class="px-5 py-2.5 bg-rose-600 text-white rounded-xl font-bold hover:bg-rose-700 text-sm transition shadow-md flex-1">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Message Block -->
+    <div id="toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 z-[110] flex items-center p-4 rounded-xl shadow-2xl text-white font-medium">
+        <i id="toast-icon" class="fas fa-check-circle mr-2 text-xl"></i>
+        <span id="toast-message">Pesan disini</span>
+    </div>
+
+    <script>
+        const IS_GAS = typeof google !== 'undefined' && typeof google.script !== 'undefined';
+
+        let localDB = {
+            planning: [
+                { id: '1', noIkt: 'IKT-26001', jenis: 'Songket', kategori: 'Reguler', warna: 'Merah Hati (200 helai), Kuning Emas (150 helai)', target: 5880, tanggal: '2026-07-10', noMesin: 'M-01', tglHabis: '2026-07-20', status: 'Belum Lunas' },
+                { id: '2', noIkt: 'IKT-26001', jenis: 'Letter', kategori: 'Reguler', warna: 'Hitam (400 helai)', target: 8000, tanggal: '2026-07-10', noMesin: 'M-01', tglHabis: '2026-07-20', status: 'Belum Lunas' },
+                { id: '3', noIkt: 'IKT-26002', jenis: 'Letter', kategori: 'NBB', warna: 'Hitam (400 helai), Silver (100 helai)', target: 8000, tanggal: '2026-07-12', noMesin: 'M-02', tglHabis: '2026-07-17', status: 'Belum Lunas' }
+            ],
+            progress: [
+                { idProgress: 'p1', noIkt: 'IKT-26001', jenis: 'Songket', noBeam: 'B-001', tanggal: '2026-07-11', panjang: 2800, keterangan: 'Selesai shift A', statusStok: 'Tersedia di Gudang', tanggalDiambil: '' },
+                { idProgress: 'p2', noIkt: 'IKT-26001', jenis: 'Songket', noBeam: 'B-002', tanggal: '2026-07-12', panjang: 2500, keterangan: 'Selesai shift B', statusStok: 'Tersedia di Gudang', tanggalDiambil: '' }
+            ]
+        };
+
+        const api = {
+            getMonitoringData: function() {
+                return new Promise((resolve, reject) => {
+                    if (IS_GAS) {
+                        google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getMonitoringData();
+                    } else {
+                        const progressMap = {};
+                        localDB.progress.forEach(p => {
+                            const key = p.noIkt + "|" + p.jenis; 
+                            if (!progressMap[key]) progressMap[key] = 0;
+                            progressMap[key] += parseFloat(p.panjang);
+                        });
+                        const result = localDB.planning.map(plan => {
+                            const key = plan.noIkt + "|" + plan.jenis;
+                            const totalDibuat = progressMap[key] || 0;
+                            let sisa = plan.target - totalDibuat;
+                            if (sisa < 0) sisa = 0;
+                            const persentase = plan.target > 0 ? parseFloat(((totalDibuat / plan.target) * 100).toFixed(1)) : 0;
+                            let statusLabel = 'Belum Lunas', statusCode = 'red';
+                            if (sisa === 0) { statusLabel = 'Lunas'; statusCode = 'green'; } 
+                            else if (sisa <= 1000) { statusLabel = 'Hampir Lunas'; statusCode = 'yellow'; }
+                            return { ...plan, totalDibuat, sisa, persentase, statusLabel, statusCode };
+                        });
+                        resolve({ monitoring: result, rawProgress: localDB.progress });
+                    }
+                });
+            },
+            getPlanningData: function() {
+                return new Promise((resolve, reject) => {
+                    if (IS_GAS) google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getPlanningData();
+                    else resolve(localDB.planning);
+                });
+            },
+            savePlanning: function(data) {
+                return new Promise((resolve, reject) => {
+                    if (IS_GAS) google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).savePlanning(data);
+                    else {
+                        const isDup = localDB.planning.some(item => item.noIkt.toLowerCase() === data.noIkt.toLowerCase() && item.jenis === data.jenis);
+                        if (isDup) return reject(new Error('Nomor IKT ' + data.noIkt + ' (Jenis: ' + data.jenis + ') sudah terdaftar!'));
+                        data.id = Date.now().toString(); data.status = 'Belum Lunas';
+                        localDB.planning.push(data);
+                        resolve({success: true, message: 'Disimpan (Mock)'});
+                    }
+                });
+            },
+            updatePlanning: function(data) {
+                return new Promise((resolve, reject) => {
+                    if (IS_GAS) google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).updatePlanning(data);
+                    else {
+                        const idx = localDB.planning.findIndex(p => p.id === data.id);
+                        if (idx !== -1) {
+                            localDB.planning[idx] = { ...localDB.planning[idx], ...data };
+                            resolve({success: true, message: 'Diperbarui (Mock)'});
+                        } else reject(new Error('Data tidak ditemukan'));
+                    }
+                });
+            },
+            deletePlanning: function(id) {
+                return new Promise((resolve, reject) => {
+                    if (IS_GAS) google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).deletePlanning(id);
+                    else {
+                        const index = localDB.planning.findIndex(item => item.id === id);
+                        if (index !== -1) {
+                            const noIkt = localDB.planning[index].noIkt;
+                            const jenis = localDB.planning[index].jenis;
+                            localDB.planning.splice(index, 1);
+                            localDB.progress = localDB.progress.filter(p => !(p.noIkt === noIkt && p.jenis === jenis));
+                            resolve({success: true, message: 'Berhasil Dihapus (Mock)'});
+                        } else reject(new Error('Data tidak ditemukan'));
+                    }
+                });
+            },
+            saveProgress: function(data) {
+                return new Promise((resolve, reject) => {
+                    if (IS_GAS) google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).saveProgress(data);
+                    else {
+                        data.idProgress = Date.now().toString();
+                        data.statusStok = "Tersedia di Gudang"; data.tanggalDiambil = "";
+                        localDB.progress.push(data);
+                        
+                        const plan = localDB.planning.find(p => p.noIkt === data.noIkt && p.jenis === data.jenis);
+                        if (plan && plan.kategori === 'NBB') {
+                            const totalProg = localDB.progress.filter(p => p.noIkt === data.noIkt && p.jenis === data.jenis).reduce((sum, p) => sum + parseFloat(p.panjang), 0);
+                            if ((plan.target - totalProg) > 0) plan.kategori = 'Reguler';
+                        }
+                        resolve({success: true, message: 'Progress Disimpan di Gudang (Mock)'});
+                    }
+                });
+            },
+            updateProgress: function(data) {
+                return new Promise((resolve, reject) => {
+                    if (IS_GAS) google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).updateProgress(data);
+                    else {
+                        const idx = localDB.progress.findIndex(p => p.idProgress === data.idProgress);
+                        if (idx !== -1) {
+                            localDB.progress[idx] = { ...localDB.progress[idx], noBeam: data.noBeam, panjang: data.panjang, tanggal: data.tanggal, keterangan: data.keterangan };
+                            resolve({success: true, message: 'Data Beam Diperbarui (Mock)'});
+                        } else reject(new Error('Data tidak ditemukan'));
+                    }
+                });
+            },
+            deleteProgress: function(idProgress) {
+                return new Promise((resolve, reject) => {
+                    if (IS_GAS) google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).deleteProgress(idProgress);
+                    else {
+                        const index = localDB.progress.findIndex(p => p.idProgress === idProgress);
+                        if (index !== -1) {
+                            localDB.progress.splice(index, 1);
+                            resolve({success: true, message: 'Data Beam Dihapus (Mock)'});
+                        } else reject(new Error('Data tidak ditemukan'));
+                    }
+                });
+            },
+            takeProgressBeam: function(idProgress, tanggalAmbil) {
+                return new Promise((resolve, reject) => {
+                    if (IS_GAS) google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).takeProgressBeam(idProgress, tanggalAmbil);
+                    else {
+                        const item = localDB.progress.find(p => p.idProgress === idProgress);
+                        if (item) {
+                            item.statusStok = "Sudah Diambil/Diproses"; item.tanggalDiambil = tanggalAmbil;
+                            resolve({success: true, message: 'Beam sulur diambil (Mock)'});
+                        } else reject(new Error('ID Beam tidak ditemukan'));
+                    }
+                });
+            }
+        };
+
+        let charts = { status: null, color: null };
+        let cachedMonitoring = [];
+        let cachedRawProgress = [];
+        let cachedPlanning = [];
+        let currentStokFilter = 'All';
+
+        document.getElementById('current-date').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        
+        let onConfirmCallback = null;
+        function askConfirm(title, message, callback) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            onConfirmCallback = callback;
+            document.getElementById('custom-confirm-modal').classList.remove('hidden');
+        }
+        function closeConfirm(result) {
+            document.getElementById('custom-confirm-modal').classList.add('hidden');
+            if (onConfirmCallback) { onConfirmCallback(result); onConfirmCallback = null; }
+        }
+
+        function toggleDesktopSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const headerDiv = document.getElementById('sidebar-header');
+            const hideElements = sidebar.querySelectorAll('.hide-on-min');
+            const showElements = sidebar.querySelectorAll('.show-on-min');
+            const navLinks = sidebar.querySelectorAll('.nav-link');
+
+            sidebar.classList.toggle('w-64');
+            sidebar.classList.toggle('w-20');
+            const isMinimized = sidebar.classList.contains('w-20');
+
+            hideElements.forEach(el => el.classList.toggle('hidden'));
+            
+            showElements.forEach(el => {
+                if (el.id === 'badge-stok-dot') {
+                    const stokCount = parseInt(document.getElementById('badge-stok-count').textContent) || 0;
+                    if (stokCount > 0) el.classList.toggle('hidden');
+                    else el.classList.add('hidden');
+                } else {
+                    el.classList.toggle('hidden');
+                }
+            });
+
+            navLinks.forEach(link => {
+                if (isMinimized) { link.classList.remove('px-4'); link.classList.add('justify-center'); } 
+                else { link.classList.add('px-4'); link.classList.remove('justify-center'); }
+            });
+
+            if (isMinimized) { headerDiv.classList.remove('flex-row', 'justify-between'); headerDiv.classList.add('flex-col', 'justify-center', 'gap-3'); } 
+            else { headerDiv.classList.add('flex-row', 'justify-between'); headerDiv.classList.remove('flex-col', 'justify-center', 'gap-3'); }
+        }
+
+        function calculateTarget() {
+            const jenis = document.getElementById('plan-jenis').value;
+            const inputPanjang = document.getElementById('plan-panjang').value;
+            const wrapper = document.getElementById('target-sulur-wrapper');
+
+            if (!inputPanjang) { wrapper.classList.add('hidden'); return; }
+
+            const panjang = parseFloat(inputPanjang);
+            let targetAktual = panjang;
+
+            if (jenis === 'Songket') {
+                targetAktual = panjang - (panjang * 0.02);
+                wrapper.classList.remove('hidden');
+                wrapper.innerHTML = `Target Aktual Sulur <span class="text-slate-400 font-normal">(Warping - 2%)</span> : <span class="text-rose-600">${targetAktual.toLocaleString('id-ID')}</span> m`;
+            } else {
+                wrapper.classList.remove('hidden');
+                wrapper.innerHTML = `Target Aktual Sulur <span class="text-slate-400 font-normal">(Sesuai Warping)</span> : <span class="text-indigo-600">${targetAktual.toLocaleString('id-ID')}</span> m`;
+            }
+        }
+
+        function addNewColorField() {
+            const container = document.getElementById('warna-inputs-container');
+            const totalFields = container.getElementsByClassName('color-row').length;
+            if (totalFields >= 5) { showToast("Maksimal hanya 5 warna!", "danger"); return; }
+            
+            const div = document.createElement('div');
+            div.className = 'flex items-center gap-2 color-row fade-in';
+            div.innerHTML = `
+                <input type="text" placeholder="Warna" required class="warna-input-field w-[55%] p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm">
+                <input type="number" placeholder="Jml Helai" required min="1" class="helai-input-field w-[35%] p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm">
+                <button type="button" onclick="removeColorField(this)" class="w-8 shrink-0 h-8 flex items-center justify-center text-rose-500 hover:text-white hover:bg-rose-600 rounded-lg transition" title="Hapus">
+                    <i class="fas fa-trash"></i>
+                </button>
+            `;
+            container.appendChild(div);
+        }
+
+        function removeColorField(button) { button.closest('.color-row').remove(); }
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('-translate-x-full'); }
+
+        function switchView(viewName) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.nav-link').forEach(el => {
+                el.classList.remove('bg-blue-600', 'text-white', 'shadow-lg', 'shadow-blue-500/20');
+                el.classList.add('text-slate-300', 'hover:bg-slate-800');
+            });
+            
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+            const activeLink = document.querySelector(`a[onclick="switchView('${viewName}')"]`);
+            if (activeLink) {
+                activeLink.classList.remove('text-slate-300', 'hover:bg-slate-800');
+                activeLink.classList.add('bg-blue-600', 'text-white', 'shadow-lg', 'shadow-blue-500/20');
+            }
+
+            const titles = { 'dashboard': 'Dashboard', 'planning': 'Pengelolaan Perencanaan', 'progress': 'Form Laporan Beam', 'stok': 'Stok Gudang', 'monitoring': 'Monitoring Real-Time', 'warna': 'Kebutuhan Benang', 'laporan': 'Cetak Laporan' };
+            document.getElementById('page-title').textContent = titles[viewName];
+            
+            if(window.innerWidth < 768) document.getElementById('sidebar').classList.add('-translate-x-full');
+            loadData(viewName);
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.className = `fixed bottom-5 right-5 transform transition-all duration-300 z-[110] flex items-center p-4 rounded-xl shadow-2xl text-white font-medium ${type === 'success' ? 'bg-emerald-600' : 'bg-rose-600'}`;
+            document.getElementById('toast-icon').className = `fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-triangle'} mr-2 text-xl`;
+            setTimeout(() => toast.classList.remove('translate-y-20', 'opacity-0'), 10);
+            setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 4000);
+        }
+
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        function openModalPlanning() {
+            document.getElementById('modal-planning-title').textContent = "Tambah Perencanaan Baru";
+            document.getElementById('form-add-planning').reset();
+            document.getElementById('plan-id').value = ""; 
+            document.getElementById('plan-tgl').valueAsDate = new Date();
+            document.getElementById('plan-tgl-habis').valueAsDate = new Date();
+            document.getElementById('target-sulur-wrapper').classList.add('hidden');
+            
+            document.getElementById('warna-inputs-container').innerHTML = `
+                <div class="flex items-center gap-2 color-row fade-in">
+                    <input type="text" placeholder="Warna (Misal: Merah)" required class="warna-input-field w-[55%] p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm">
+                    <input type="number" placeholder="Jml Helai" required min="1" class="helai-input-field w-[35%] p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm">
+                    <span class="w-8 shrink-0"></span>
+                </div>`;
+            openModal('modal-planning');
+        }
+
+        function editPlanData(id) {
+            const data = cachedPlanning.find(p => p.id === id);
+            if(!data) return showToast("Data tidak ditemukan!", "danger");
+
+            document.getElementById('modal-planning-title').textContent = "Edit Data Planning";
+            document.getElementById('plan-id').value = data.id;
+            document.getElementById('plan-ikt').value = data.noIkt;
+            document.getElementById('plan-jenis').value = data.jenis;
+            document.getElementById('plan-kategori').value = data.kategori || 'Reguler';
+            document.getElementById('plan-tgl').value = data.tanggal;
+            document.getElementById('plan-mesin').value = data.noMesin;
+            document.getElementById('plan-tgl-habis').value = data.tglHabis;
+
+            const isSongket = data.jenis === 'Songket';
+            const originalBeamLength = isSongket ? Math.round(data.target / 0.98) : data.target;
+            document.getElementById('plan-panjang').value = originalBeamLength;
+            calculateTarget();
+
+            const container = document.getElementById('warna-inputs-container');
+            container.innerHTML = ""; 
+            const colorItems = data.warna.split(', ');
+
+            colorItems.forEach((c, index) => {
+                let warnaVal = c, helaiVal = "";
+                const match = c.match(/(.+?)\s*\((\d+)\s*helai\)/);
+                if(match) { warnaVal = match[1]; helaiVal = match[2]; }
+
+                const div = document.createElement('div');
+                div.className = 'flex items-center gap-2 color-row fade-in';
+                div.innerHTML = `
+                    <input type="text" value="${warnaVal}" required class="warna-input-field w-[55%] p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm">
+                    <input type="number" value="${helaiVal}" required min="1" class="helai-input-field w-[35%] p-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm">
+                    ${index === 0 ? '<span class="w-8 shrink-0"></span>' : '<button type="button" onclick="removeColorField(this)" class="w-8 shrink-0 h-8 flex items-center justify-center text-rose-500 hover:bg-rose-600 hover:text-white rounded-lg"><i class="fas fa-trash"></i></button>'}
+                `;
+                container.appendChild(div);
+            });
+            openModal('modal-planning');
+        }
+
+        async function loadData(view) {
+            try {
+                if (['dashboard', 'monitoring', 'warna', 'progress', 'laporan', 'stok', 'planning'].includes(view)) {
+                    const result = await api.getMonitoringData();
+                    
+                    if (!result || typeof result !== 'object') {
+                        throw new Error("Gagal mengambil data. Cek Spreadsheet Anda barangkali ada Nomor IKT yg berformat 'Tanggal/Date'. Jika ya, ubah format jadi 'Teks Biasa' lalu Deploy Ulang script Anda.");
+                    }
+                    
+                    cachedMonitoring = result.monitoring || [];
+                    cachedRawProgress = result.rawProgress || [];
+                    
+                    const latestDates = {};
+                    cachedRawProgress.forEach(p => {
+                        const key = (p.noIkt || "") + "|" + (p.jenis || "");
+                        if (!latestDates[key] || new Date(p.tanggal) > new Date(latestDates[key])) {
+                            latestDates[key] = p.tanggal;
+                        }
+                    });
+                    
+                    cachedMonitoring = cachedMonitoring.map(m => {
+                        return { ...m, tglProduksi: latestDates[(m.noIkt || "") + "|" + (m.jenis || "")] || '-' };
+                    });
+
+                    // ANTI ERROR: Filter stok murni dari isi tanggal diambil (kosong = sisa stok ada)
+                    const stokCount = cachedRawProgress.filter(p => !p.tanggalDiambil || p.tanggalDiambil.toString().trim() === "").length;
+                    
+                    document.getElementById('badge-stok-count').textContent = stokCount;
+                    document.getElementById('nav-stok-link').title = `Stok Beam Sulur (${stokCount} Unit)`;
+                    
+                    const dot = document.getElementById('badge-stok-dot');
+                    if (stokCount > 0) {
+                        if (document.getElementById('sidebar').classList.contains('w-20')) dot.classList.remove('hidden');
+                    } else dot.classList.add('hidden');
+                    
+                    if (view === 'dashboard') renderDashboard(cachedMonitoring);
+                    if (view === 'stok') renderStok(cachedRawProgress);
+                    if (view === 'monitoring') renderMonitoring(cachedMonitoring);
+                    if (view === 'warna') renderWarna(cachedMonitoring);
+                    if (view === 'progress') populateProgressSelect(cachedMonitoring);
+                    if (view === 'laporan') generateReport();
+                    
+                    if (view === 'planning') {
+                        cachedPlanning = cachedMonitoring.filter(p => p.sisa > 0);
+                        renderPlanning(cachedPlanning);
+                    }
+                }
+            } catch (err) { 
+                showToast("Oops: " + err.message, "danger"); 
+                console.error("Kesalahan Load Data:", err);
+            }
+        }
+
+        function renderDashboard(data) {
+            let lunas = 0, belum = 0, songket = 0, letter = 0;
+            data.forEach(d => {
+                if(d.statusLabel === 'Lunas') lunas++; else belum++;
+                if(d.jenis === 'Songket') songket++; else letter++;
+            });
+
+            document.getElementById('kpi-total').textContent = data.length;
+            document.getElementById('kpi-lunas').textContent = lunas;
+            document.getElementById('kpi-belum').textContent = belum;
+            document.getElementById('kpi-songket').textContent = songket;
+            document.getElementById('kpi-letter').textContent = letter;
+            
+            // ANTI ERROR filter
+            const stokActiveCount = cachedRawProgress.filter(p => !p.tanggalDiambil || p.tanggalDiambil.toString().trim() === "").length;
+            document.getElementById('kpi-stok').innerHTML = `${stokActiveCount} <span class="text-xs font-normal text-amber-600">unit</span>`;
+
+            const today = new Date(); today.setHours(0, 0, 0, 0);
+
+            const priorityList = data.filter(d => d.sisa > 0).map(p => {
+                const dateHabis = p.tglHabis ? new Date(p.tglHabis) : today;
+                const timeDiff = dateHabis.getTime() - today.getTime();
+                const daysLeft = Math.ceil(timeDiff / (1000 * 3600 * 24));
+                return { ...p, daysLeft };
+            }).sort((a, b) => a.daysLeft - b.daysLeft); 
+
+            const tbody = document.getElementById('dash-priority-table');
+            tbody.innerHTML = '';
+            
+            if(priorityList.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400 font-medium"><i class="fas fa-check-circle text-emerald-500 mr-1.5"></i> Seluruh beam sulur terencana aman & terpenuhi.</td></tr>`;
+            } else {
+                priorityList.forEach(p => {
+                    let countdownBadge = '';
+                    if (p.daysLeft < 0) countdownBadge = `<span class="px-2 py-0.5 text-[10px] font-bold bg-rose-100 text-rose-700 rounded border border-rose-200 inline-block"><i class="fas fa-exclamation-circle mr-1"></i>Terlewat ${Math.abs(p.daysLeft)} hari</span>`;
+                    else if (p.daysLeft === 0) countdownBadge = `<span class="px-2 py-0.5 text-[10px] font-bold bg-rose-500 text-white rounded animate-pulse inline-block"><i class="fas fa-exclamation-triangle mr-1"></i>Hari Ini</span>`;
+                    else if (p.daysLeft === 1) countdownBadge = `<span class="px-2 py-0.5 text-[10px] font-bold bg-orange-100 text-orange-700 rounded border border-orange-200 inline-block"><i class="fas fa-clock mr-1"></i>Besok</span>`;
+                    else if (p.daysLeft <= 3) countdownBadge = `<span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded border border-amber-200 inline-block"><i class="fas fa-hourglass-half mr-1"></i>${p.daysLeft} hari lagi</span>`;
+                    else if (p.daysLeft <= 7) countdownBadge = `<span class="px-2 py-0.5 text-[10px] font-semibold bg-yellow-50 text-yellow-800 rounded border border-yellow-200 inline-block">${p.daysLeft} hari lagi</span>`;
+                    else countdownBadge = `<span class="px-2 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-600 rounded border border-slate-200 inline-block">${p.daysLeft} hari lagi</span>`;
+
+                    const formattedDateHabis = p.tglHabis ? new Date(p.tglHabis).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : "-";
+                    
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-slate-50 transition">
+                            <td class="py-3.5 font-bold text-slate-800 align-middle">${p.noIkt}</td>
+                            <td class="py-3.5 text-slate-500 align-middle">
+                                <div class="font-bold text-slate-700 text-xs flex items-center gap-1">
+                                    <i class="fas fa-cogs text-slate-400"></i> ${p.noMesin || '-'}
+                                </div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">${p.jenis} <span class="bg-slate-200 text-slate-500 px-1 rounded">${p.kategori || 'Reguler'}</span></div>
+                            </td>
+                            <td class="py-3.5 align-middle">
+                                <div class="font-semibold text-slate-700 text-xs mb-1">${formattedDateHabis}</div>
+                                ${countdownBadge}
+                            </td>
+                            <td class="py-3.5 text-right font-extrabold text-slate-800 align-middle">${(p.sisa||0).toLocaleString()} m</td>
+                            <td class="py-3.5 text-center align-middle">
+                                <span class="px-2.5 py-0.5 inline-flex text-xs font-bold rounded-full ${(p.sisa||0) <= 1000 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}">${p.statusLabel}</span>
+                            </td>
+                        </tr>`;
+                });
+            }
+
+            const ctx = document.getElementById('statusChart').getContext('2d');
+            if (charts.status) charts.status.destroy();
+            charts.status = new Chart(ctx, { type: 'doughnut', data: { labels: ['Lunas', 'Belum Lunas'], datasets: [{ data: [lunas, belum], backgroundColor: ['#10b981', '#f43f5e'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } } });
+        }
+
+        function renderPlanning(data) {
+            const tbody = document.getElementById('table-planning');
+            tbody.innerHTML = '';
+            
+            if(data.length === 0) return tbody.innerHTML = `<tr><td colspan="8" class="px-6 py-8 text-center text-slate-400 font-medium"><i class="fas fa-info-circle mr-1"></i> Belum ada perencanaan aktif saat ini.</td></tr>`;
+
+            data.forEach(d => {
+                const warnaTags = (d.warna || "").split(',').map(w => `<div class="text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200 mb-1 inline-block mr-1">${w.trim()}</div>`).join('');
+                const katBadge = d.kategori === 'NBB' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700';
+                
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition border-b border-slate-100">
+                        <td class="px-4 py-3 font-bold text-slate-900">${d.noIkt}</td>
+                        <td class="px-4 py-3 text-xs font-bold text-slate-700"><i class="fas fa-cogs text-slate-400 mr-1"></i> ${d.noMesin || '-'}</td>
+                        <td class="px-4 py-3">
+                            <span class="font-semibold text-slate-600 block mb-1">${d.jenis}</span>
+                            ${warnaTags}
+                        </td>
+                        <td class="px-4 py-3 text-center"><span class="px-2 py-0.5 text-[10px] font-bold rounded-full ${katBadge}">${d.kategori || 'Reguler'}</span></td>
+                        <td class="px-4 py-3 text-right font-bold text-indigo-600">${(d.target||0).toLocaleString()} m</td>
+                        <td class="px-4 py-3 text-xs text-rose-600 font-medium"><i class="fas fa-calendar-times text-rose-400 w-4"></i> ${d.tglHabis ? new Date(d.tglHabis).toLocaleDateString('id-ID') : '-'}</td>
+                        <td class="px-4 py-3 text-slate-500 text-xs">${d.tanggal ? new Date(d.tanggal).toLocaleDateString('id-ID') : '-'}</td>
+                        <td class="px-4 py-3 text-center">
+                            <div class="flex items-center justify-center gap-2">
+                                <button onclick="editPlanData('${d.id}')" class="text-amber-600 hover:text-white border border-amber-200 hover:bg-amber-500 px-2.5 py-1.5 rounded-lg transition" title="Edit"><i class="fas fa-edit"></i></button>
+                                <button onclick="deletePlanData('${d.id}')" class="text-rose-500 hover:text-white border border-rose-200 hover:bg-rose-500 px-2.5 py-1.5 rounded-lg transition" title="Hapus"><i class="fas fa-trash-alt"></i></button>
+                            </div>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        function filterPlanningTable() {
+            const query = document.getElementById('search-planning').value.toLowerCase();
+            const rows = document.getElementById('table-planning').getElementsByTagName('tr');
+            for (let row of rows) {
+                if(row.cells[0]?.textContent.toLowerCase().includes(query)) row.classList.remove('hidden');
+                else row.classList.add('hidden');
+            }
+        }
+
+        let tomSelectInstance = null;
+        function populateProgressSelect(data) {
+            const select = document.getElementById('prog-ikt');
+            if (tomSelectInstance) {
+                tomSelectInstance.destroy();
+                select.innerHTML = '';
+            }
+            select.innerHTML = '<option value="">-- Ketik / Pilih Nomor IKT Rencana --</option>';
+            
+            data.filter(d => d.sisa > 0).forEach(d => {
+                const w = (d.warna || "").replace(/\(.*?\)/g, '').trim(); 
+                select.innerHTML += `<option value="${d.noIkt}|${d.jenis}" data-target="${d.target}" data-sisa="${d.sisa}">${d.noIkt} - ${d.jenis} (${w})</option>`;
+            });
+            
+            tomSelectInstance = new TomSelect(select, {
+                create: false,
+                sortField: { field: "text", direction: "asc" },
+                onChange: function(val) {
+                    const infoDiv = document.getElementById('prog-info');
+                    if (val) {
+                        const opt = this.options[val].node;
+                        document.getElementById('prog-info-target').textContent = parseInt(opt.getAttribute('data-target')).toLocaleString();
+                        document.getElementById('prog-info-sisa').textContent = parseInt(opt.getAttribute('data-sisa')).toLocaleString();
+                        infoDiv.classList.remove('hidden');
+                    } else infoDiv.classList.add('hidden');
+                }
+            });
+        }
+
+        function renderStok(rawProgress) {
+            const tbodyStok = document.getElementById('table-stok');
+            const tbodyRiwayat = document.getElementById('table-riwayat-stok');
+            tbodyStok.innerHTML = ''; tbodyRiwayat.innerHTML = '';
+
+            const mappingIKT = {};
+            cachedMonitoring.forEach(m => mappingIKT[(m.noIkt||"") + "|" + (m.jenis||"")] = { jenis: m.jenis, warna: m.warna, noMesin: m.noMesin });
+
+            // ANTI-GAGAL: Memeriksa apakah Tanggal Diambil masih kosong
+            let stokAvailable = rawProgress.filter(p => !p.tanggalDiambil || p.tanggalDiambil.toString().trim() === "");
+            // ANTI-GAGAL: Jika Tanggal Diambil ada isinya, berarti sudah keluar gudang
+            const stokTaken = rawProgress.filter(p => p.tanggalDiambil && p.tanggalDiambil.toString().trim() !== "");
+
+            // Update KPI Banner
+            let countSongket = 0;
+            let countLetter = 0;
+            stokAvailable.forEach(p => {
+                const meta = mappingIKT[(p.noIkt||"") + "|" + (p.jenis||"")];
+                if (meta && meta.jenis === 'Songket') countSongket++;
+                else countLetter++;
+            });
+
+            document.getElementById('stok-kpi-unit').textContent = `${stokAvailable.length} Unit`;
+            document.getElementById('stok-kpi-songket').textContent = `${countSongket} Unit`;
+            document.getElementById('stok-kpi-sn').textContent = `${countLetter} Unit`;
+            document.getElementById('stok-kpi-taken').textContent = `${stokTaken.filter(p => p.tanggalDiambil && p.tanggalDiambil.startsWith(new Date().toISOString().substring(0, 7))).length} Unit`;
+
+            if (stokAvailable.length === 0) {
+                tbodyStok.innerHTML = `<tr><td colspan="6" class="px-5 py-8 text-center text-slate-400">Tidak ada stok yang tersedia di gudang saat ini.</td></tr>`;
+            } else {
+                stokAvailable.forEach(p => {
+                    const meta = mappingIKT[(p.noIkt||"") + "|" + (p.jenis||"")] || { jenis: p.jenis || "-", warna: "-", noMesin: "-" };
+                    const wTags = (meta.warna||"-").split(',').map(w => `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold bg-slate-100">${w.replace(/\(.*?\)/g, '').trim()}</span>`).join(' ');
+                    
+                    tbodyStok.innerHTML += `
+                        <tr class="hover:bg-slate-50 transition text-xs">
+                            <td class="px-4 py-3">
+                                <div class="font-bold text-slate-900">${p.noIkt}</div>
+                                <div class="text-[10px] text-slate-500 mt-0.5 font-medium"><i class="fas fa-cogs text-slate-400 mr-0.5"></i> Mesin: ${meta.noMesin || '-'}</div>
+                            </td>
+                            <td class="px-4 py-3 font-bold text-indigo-600 bg-indigo-50/50 rounded">${p.noBeam}</td>
+                            <td class="px-4 py-3"><div class="font-semibold text-slate-600">${meta.jenis}</div><div class="mt-1 gap-1 flex flex-wrap">${wTags}</div></td>
+                            <td class="px-4 py-3 text-right font-bold text-slate-800">${(p.panjang||0).toLocaleString()} m</td>
+                            <td class="px-4 py-3 text-slate-500">${p.tanggal ? new Date(p.tanggal).toLocaleDateString('id-ID') : '-'}</td>
+                            <td class="px-4 py-3 text-center">
+                                <div class="flex items-center justify-center gap-1.5 w-full max-w-[140px] mx-auto">
+                                    <button onclick="editProgressData('${p.idProgress}')" class="bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 px-2.5 py-1.5 rounded-lg transition" title="Edit Data"><i class="fas fa-edit"></i></button>
+                                    <button onclick="openTakeBeamModal('${p.idProgress}', '${p.noIkt}', '${p.noBeam}', ${p.panjang||0})" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold px-3 py-1.5 rounded-lg transition shadow-sm flex items-center justify-center gap-1">
+                                        <i class="fas fa-truck-loading"></i> Ambil
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>`;
+                });
+            }
+
+            if (stokTaken.length === 0) {
+                tbodyRiwayat.innerHTML = `<tr><td colspan="7" class="px-5 py-4 text-center text-slate-400">Belum ada riwayat.</td></tr>`;
+            } else {
+                stokTaken.sort((a,b) => new Date(b.tanggalDiambil) - new Date(a.tanggalDiambil)).forEach(p => {
+                    const meta = mappingIKT[(p.noIkt||"") + "|" + (p.jenis||"")] || { jenis: p.jenis || "-", warna: "-", noMesin: "-" };
+                    const wTags = (meta.warna||"-").split(',').map(w => `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold bg-slate-100">${w.replace(/\(.*?\)/g, '').trim()}</span>`).join(' ');
+
+                    tbodyRiwayat.innerHTML += `
+                        <tr class="hover:bg-slate-50 transition">
+                            <td class="px-5 py-2.5">
+                                <div class="font-bold text-slate-700">${p.noIkt}</div>
+                                <div class="text-[10px] text-slate-500 mt-0.5 font-medium"><i class="fas fa-cogs text-slate-400 mr-0.5"></i> Mesin: ${meta.noMesin || '-'}</div>
+                            </td>
+                            <td class="px-5 py-2.5 font-bold text-indigo-500">${p.noBeam}</td>
+                            <td class="px-5 py-2.5">
+                                <div class="font-semibold text-slate-600">${meta.jenis}</div>
+                                <div class="mt-1 gap-1 flex flex-wrap">${wTags}</div>
+                            </td>
+                            <td class="px-5 py-2.5 text-right font-bold text-slate-600">${(p.panjang||0).toLocaleString()} m</td>
+                            <td class="px-5 py-2.5 text-slate-500">${p.tanggal ? new Date(p.tanggal).toLocaleDateString('id-ID') : '-'}</td>
+                            <td class="px-5 py-2.5 font-semibold text-emerald-600">${p.tanggalDiambil ? new Date(p.tanggalDiambil).toLocaleDateString('id-ID') : '-'}</td>
+                            <td class="px-5 py-2.5"><button disabled class="bg-slate-100 text-slate-500 border border-slate-200 px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center cursor-not-allowed"><i class="fas fa-check text-emerald-500 mr-1.5"></i> TERAMBIL</button></td>
+                        </tr>`;
+                });
+            }
+        }
+
+        function filterStokTable() {
+            const query = document.getElementById('search-stok').value.toLowerCase();
+            const rows = document.getElementById('table-stok').getElementsByTagName('tr');
+            for (let row of rows) {
+                const textIkt = row.cells[0]?.textContent.toLowerCase() || '';
+                const textBeam = row.cells[1]?.textContent.toLowerCase() || '';
+                if(textIkt.includes(query) || textBeam.includes(query)) row.classList.remove('hidden');
+                else row.classList.add('hidden');
+            }
+        }
+
+        function openTakeBeamModal(idProgress, noIkt, noBeam, panjang) {
+            document.getElementById('take-progress-id').value = idProgress;
+            document.getElementById('take-info-ikt').textContent = noIkt;
+            document.getElementById('take-info-beam').textContent = noBeam;
+            document.getElementById('take-info-panjang').textContent = panjang.toLocaleString();
+            document.getElementById('take-date-picker').valueAsDate = new Date();
+            openModal('modal-ambil-beam');
+        }
+
+        async function submitTakeBeam(e) {
+            e.preventDefault();
+            try {
+                const res = await api.takeProgressBeam(document.getElementById('take-progress-id').value, document.getElementById('take-date-picker').value);
+                closeModal('modal-ambil-beam'); showToast(res.message); loadData('stok');
+            } catch (err) { showToast(err.message, "danger"); }
+        }
+
+        function editProgressData(idProgress) {
+            const prog = cachedRawProgress.find(p => p.idProgress === idProgress);
+            if(!prog) return showToast("Data tidak ditemukan!", "danger");
+            document.getElementById('edit-prog-id').value = prog.idProgress;
+            document.getElementById('edit-prog-ikt').value = `${prog.noIkt} (Sulur ${prog.jenis})`;
+            document.getElementById('edit-prog-no-beam').value = prog.noBeam;
+            document.getElementById('edit-prog-panjang').value = prog.panjang;
+            document.getElementById('edit-prog-tanggal').value = prog.tanggal;
+            document.getElementById('edit-prog-ket').value = prog.keterangan !== '-' ? prog.keterangan : '';
+            openModal('modal-edit-progress');
+        }
+
+        async function submitEditProgress(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-submit-edit-prog');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Memproses...'; btn.disabled = true;
+
+            const payload = {
+                idProgress: document.getElementById('edit-prog-id').value,
+                noBeam: document.getElementById('edit-prog-no-beam').value,
+                panjang: parseFloat(document.getElementById('edit-prog-panjang').value),
+                tanggal: document.getElementById('edit-prog-tanggal').value,
+                keterangan: document.getElementById('edit-prog-ket').value || '-'
+            };
+
+            try {
+                const response = await api.updateProgress(payload);
+                closeModal('modal-edit-progress');
+                showToast(response.message); 
+                loadData('stok');
+            } catch (err) { showToast(err.message, 'danger'); } 
+            finally { btn.innerHTML = 'Update Data'; btn.disabled = false; }
+        }
+
+        async function deleteProgressData() {
+            const id = document.getElementById('edit-prog-id').value;
+            askConfirm("Hapus Data Beam dari Stok?", "Tindakan ini tidak bisa dibatalkan dan pencapaian target sulur otomatis akan berkurang.", async (isApproved) => {
+                if (isApproved) {
+                    try { 
+                        const r = await api.deleteProgress(id); 
+                        closeModal('modal-edit-progress');
+                        showToast(r.message); 
+                        loadData('stok'); 
+                    } catch (err) { showToast(err.message, 'danger'); }
+                }
+            });
+        }
+
+        function renderMonitoring(data, filter = 'all') {
+            const tbody = document.getElementById('table-monitoring');
+            tbody.innerHTML = '';
+            let filteredData = filter !== 'all' ? data.filter(d => d.statusLabel === filter) : data;
+
+            document.querySelectorAll('.mon-filter').forEach(btn => btn.className = 'mon-filter px-4 py-2 rounded-xl text-xs font-bold transition duration-200 bg-slate-100 text-slate-600 hover:bg-slate-200');
+            if (event && event.target && event.target.tagName === 'BUTTON') event.target.className = 'mon-filter px-4 py-2 rounded-xl text-xs font-bold transition duration-200 bg-slate-900 text-white';
+
+            if(filteredData.length === 0) return tbody.innerHTML = `<tr><td colspan="9" class="px-6 py-8 text-center text-slate-400 font-medium">Tidak ada data.</td></tr>`;
+
+            filteredData.forEach(d => {
+                let badgeClass = d.statusCode === 'green' ? 'bg-emerald-100 text-emerald-800' : (d.statusCode === 'yellow' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800');
+                let progressColor = d.statusCode === 'green' ? 'bg-emerald-500' : (d.statusCode === 'yellow' ? 'bg-amber-500' : 'bg-rose-500');
+                const wTags = (d.warna||"").split(',').map(w => `<span class="inline-flex px-1.5 py-0.5 rounded text-[9px] bg-slate-100 text-slate-600">${w.replace(/\(.*?\)/g, '').trim()}</span>`).join(' ');
+                const katBadge = d.kategori === 'NBB' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700';
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition text-xs">
+                        <td class="px-4 py-3 font-bold text-slate-900">${d.noIkt}</td>
+                        <td class="px-4 py-3">
+                            <div class="font-bold text-slate-700"><i class="fas fa-cogs text-slate-400 mr-1"></i> ${d.noMesin || '-'}</div>
+                            <div class="mt-1"><span class="px-1.5 py-0.5 text-[9px] font-bold rounded ${katBadge}">${d.kategori || 'Reguler'}</span></div>
+                        </td>
+                        <td class="px-4 py-3"><div class="font-semibold">${d.jenis}</div><div class="mt-1 flex flex-wrap gap-1">${wTags}</div></td>
+                        <td class="px-4 py-3 text-right font-medium text-slate-600">${(d.target||0).toLocaleString()} m</td>
+                        <td class="px-4 py-3 text-right font-bold text-slate-800">${(d.totalDibuat||0).toLocaleString()} m</td>
+                        <td class="px-4 py-3 text-right font-bold ${d.sisa > 0 ? 'text-rose-600' : 'text-emerald-600'}">${(d.sisa||0).toLocaleString()} m</td>
+                        <td class="px-4 py-3 text-center text-slate-500 font-medium">${d.tglProduksi !== '-' ? new Date(d.tglProduksi).toLocaleDateString('id-ID') : '-'}</td>
+                        <td class="px-4 py-3"><div class="flex items-center"><span class="mr-2 text-[10px] font-bold text-slate-700 w-8">${d.persentase||0}%</span><div class="w-full bg-slate-100 rounded-full h-1.5"><div class="${progressColor} h-1.5 rounded-full" style="width: ${Math.min(d.persentase||0, 100)}%"></div></div></div></td>
+                        <td class="px-4 py-3 text-center"><span class="px-2 py-0.5 text-[10px] font-bold rounded-full ${badgeClass}">${d.statusLabel}</span></td>
+                    </tr>`;
+            });
+        }
+        
+        function filterMonitoring(status) { 
+            document.getElementById('search-monitoring').value = ''; 
+            renderMonitoring(cachedMonitoring, status); 
+        }
+
+        function filterMonitoringSearch() {
+            const query = document.getElementById('search-monitoring').value.toLowerCase();
+            const rows = document.getElementById('table-monitoring').getElementsByTagName('tr');
+            for (let row of rows) {
+                const textIkt = row.cells[0]?.textContent.toLowerCase() || '';
+                if(textIkt.includes(query)) row.classList.remove('hidden');
+                else row.classList.add('hidden');
+            }
+        }
+
+        function renderWarna(data) {
+            const colorMap = {};
+            data.forEach(d => {
+                if (d.sisa > 0 && d.statusLabel !== 'Lunas') {
+                    (d.warna||"").split(',').forEach(rawCol => {
+                        const cleanCol = rawCol.replace(/\(.*?\)/g, '').trim(); 
+                        if (cleanCol) {
+                            if (!colorMap[cleanCol]) colorMap[cleanCol] = { jumlahIkt: 0, sisa: 0 };
+                            colorMap[cleanCol].jumlahIkt += 1;
+                            colorMap[cleanCol].sisa += d.sisa;
+                        }
+                    });
+                }
+            });
+            const arrColor = Object.keys(colorMap).map(k => ({ warna: k, ...colorMap[k] })).sort((a,b) => b.sisa - a.sisa);
+            const tbody = document.getElementById('table-warna'); tbody.innerHTML = '';
+            
+            if(arrColor.length === 0) tbody.innerHTML = `<tr><td colspan="3" class="px-6 py-8 text-center text-slate-400"><i class="fas fa-check-circle mr-1"></i> Seluruh kebutuhan lunas. Tidak ada benang aktif.</td></tr>`;
+            else arrColor.forEach(c => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="px-6 py-4 font-bold text-slate-800">${c.warna}</td>
+                        <td class="px-6 py-4 text-center"><span class="bg-blue-100 text-blue-800 py-1 px-3 rounded-full font-bold text-xs">${c.jumlahIkt} IKT</span></td>
+                        <td class="px-6 py-4 text-right font-extrabold text-orange-600">${c.sisa.toLocaleString()} m</td>
+                    </tr>`;
+            });
+
+            const ctx = document.getElementById('colorChart').getContext('2d');
+            if (charts.color) charts.color.destroy();
+            charts.color = new Chart(ctx, { type: 'bar', data: { labels: arrColor.map(c=>c.warna), datasets: [{ label: 'Sisa (meter)', data: arrColor.map(c=>c.sisa), backgroundColor: '#3b82f6', borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } });
+        }
+
+        function adjustReportDates() {
+            const type = document.getElementById('report-type').value;
+            document.getElementById('report-date-container').classList.add('hidden');
+            document.getElementById('report-month-container').classList.add('hidden');
+            if (type === 'daily') {
+                document.getElementById('report-date-container').classList.remove('hidden');
+                document.getElementById('report-date-picker').valueAsDate = new Date();
+            } else if (type === 'monthly') {
+                document.getElementById('report-month-container').classList.remove('hidden');
+                document.getElementById('report-month-picker').value = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+            }
+        }
+
+        function generateReport() {
+            const type = document.getElementById('report-type').value;
+            let filtered = cachedMonitoring;
+            let label = 'Semua Riwayat Transaksi';
+            
+            if (type === 'daily' && document.getElementById('report-date-picker').value) {
+                filtered = cachedMonitoring.filter(d => d.tanggal === document.getElementById('report-date-picker').value);
+                label = 'Tanggal: ' + new Date(document.getElementById('report-date-picker').value).toLocaleDateString('id-ID');
+            } else if (type === 'weekly') {
+                const pastWeek = new Date(); pastWeek.setDate(new Date().getDate() - 7);
+                filtered = cachedMonitoring.filter(d => new Date(d.tanggal) >= pastWeek && new Date(d.tanggal) <= new Date());
+                label = 'Rentang: 7 Hari Terakhir';
+            } else if (type === 'monthly' && document.getElementById('report-month-picker').value) {
+                const [y, m] = document.getElementById('report-month-picker').value.split('-');
+                filtered = cachedMonitoring.filter(d => (d.tanggal||"").startsWith(`${y}-${m}`));
+                label = 'Bulan: ' + new Date(y, parseInt(m)-1).toLocaleDateString('id-ID', {year:'numeric', month:'long'});
+            }
+            
+            document.getElementById('report-period-info').textContent = 'Periode ' + label;
+            document.getElementById('table-laporan-body').innerHTML = '';
+            let tPanjang = 0, tSisa = 0;
+            
+            if(filtered.length === 0) document.getElementById('table-laporan-body').innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Tidak ada data.</td></tr>`;
+            else filtered.forEach(d => {
+                tPanjang += d.totalDibuat; tSisa += d.sisa;
+                const bc = d.statusLabel === 'Lunas' ? 'bg-emerald-100 text-emerald-800' : (d.statusLabel === 'Hampir Lunas' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800');
+                const cleanColors = (d.warna||"").replace(/\(.*?\)/g, '').trim();
+                document.getElementById('table-laporan-body').innerHTML += `
+                    <tr class="hover:bg-slate-50 transition text-xs">
+                        <td class="px-4 py-3 font-bold text-slate-900">${d.noIkt}</td>
+                        <td class="px-4 py-3"><span class="font-semibold block">${d.jenis}</span><span class="text-[10px] text-slate-500">${cleanColors}</span></td>
+                        <td class="px-4 py-3 text-right">${(d.target||0).toLocaleString()} m</td>
+                        <td class="px-4 py-3 text-right font-bold text-slate-800">${(d.totalDibuat||0).toLocaleString()} m</td>
+                        <td class="px-4 py-3 text-right font-bold text-slate-600">${(d.sisa||0).toLocaleString()} m</td>
+                        <td class="px-4 py-3 text-center"><span class="px-2 py-0.5 rounded-full ${bc}">${d.statusLabel}</span></td>
+                    </tr>`;
+            });
+            document.getElementById('rep-kpi-total').textContent = filtered.length;
+            document.getElementById('rep-kpi-panjang').textContent = tPanjang.toLocaleString() + ' m';
+            document.getElementById('rep-kpi-sisa').textContent = tSisa.toLocaleString() + ' m';
+        }
+
+        async function submitPlanning(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-submit-plan');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Memproses...';
+            btn.disabled = true;
+
+            const isUpdate = document.getElementById('plan-id').value !== "";
+            const rows = document.querySelectorAll('#warna-inputs-container .color-row');
+            let colorData = [];
+            rows.forEach(r => {
+                const w = r.querySelector('.warna-input-field').value.trim();
+                const h = r.querySelector('.helai-input-field').value.trim();
+                if(w && h) colorData.push(`${w} (${h} helai)`);
+            });
+
+            const jenisSulur = document.getElementById('plan-jenis').value;
+            const panjangWarping = parseFloat(document.getElementById('plan-panjang').value);
+            let finalTarget = panjangWarping;
+            
+            if(jenisSulur === 'Songket') {
+                finalTarget = panjangWarping - (panjangWarping * 0.02);
+            }
+
+            const payload = {
+                noIkt: document.getElementById('plan-ikt').value,
+                jenis: jenisSulur,
+                kategori: document.getElementById('plan-kategori').value,
+                warna: colorData.join(', '),
+                target: finalTarget, 
+                tanggal: document.getElementById('plan-tgl').value,
+                noMesin: document.getElementById('plan-mesin').value,
+                tglHabis: document.getElementById('plan-tgl-habis').value
+            };
+            if(isUpdate) payload.id = document.getElementById('plan-id').value;
+
+            try {
+                const response = isUpdate ? await api.updatePlanning(payload) : await api.savePlanning(payload);
+                closeModal('modal-planning');
+                showToast(response.message);
+                loadData('planning');
+            } catch (err) { showToast(err.message, 'danger'); } 
+            finally { btn.innerHTML = 'Simpan Data'; btn.disabled = false; }
+        }
+
+        async function deletePlanData(id) {
+            askConfirm("Hapus Data Perencanaan?", "Data planning beserta riwayat progress akan dihapus.", async (isApproved) => {
+                if (isApproved) {
+                    try { const r = await api.deletePlanning(id); showToast(r.message); loadData('planning'); }
+                    catch (err) { showToast(err.message, 'danger'); }
+                }
+            });
+        }
+
+        async function submitProgress(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-submit-prog');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Menyimpan...'; btn.disabled = true;
+
+            const selectedVal = document.getElementById('prog-ikt').value;
+            if(!selectedVal) { showToast("Pilih IKT & Jenis Sulur terlebih dahulu!", "danger"); btn.innerHTML = '<i class="fas fa-save mr-2"></i> Simpan & Masukkan ke Stok Gudang'; btn.disabled = false; return; }
+            
+            const [ikt, jenis] = selectedVal.split('|');
+
+            const payload = {
+                noIkt: ikt,
+                jenis: jenis,
+                noBeam: document.getElementById('prog-no-beam').value,
+                tanggal: document.getElementById('prog-tanggal').value,
+                panjang: parseFloat(document.getElementById('prog-panjang').value),
+                keterangan: document.getElementById('prog-ket').value || '-'
+            };
+
+            try {
+                const response = await api.saveProgress(payload);
+                document.getElementById('form-progress').reset();
+                if(tomSelectInstance) tomSelectInstance.clear();
+                document.getElementById('prog-tanggal').valueAsDate = new Date();
+                document.getElementById('prog-info').classList.add('hidden');
+                showToast(response.message); loadData('progress');
+            } catch (err) { showToast(err.message, 'danger'); } 
+            finally { btn.innerHTML = '<i class="fas fa-save mr-2"></i> Simpan & Masukkan ke Stok Gudang'; btn.disabled = false; }
+        }
+
+        function exportTableToCSV(tableId, filename) {
+            const table = document.getElementById(tableId); let csv = [];
+            for (let i = 0; i < table.rows.length; i++) {
+                let row = [], cols = table.rows[i].querySelectorAll('td, th');
+                for (let j = 0; j < cols.length; j++) row.push('"' + cols[j].innerText.replace(/(\r\n|\n|\r)/gm, " ").trim() + '"');
+                csv.push(row.join(','));
+            }
+            let link = document.createElement('a');
+            link.href = window.URL.createObjectURL(new Blob([csv.join('\n')], {type: 'text/csv;charset=utf-8;'}));
+            link.download = filename; link.style.display = 'none'; document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => switchView('dashboard'));
+    </script>
+</body>
+</html>
