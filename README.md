@@ -57,10 +57,15 @@ Contoh_Database_Planning (dummy).xlsx   contoh isi database
 
 ## Dampak
 
-<!-- Isi dengan angka nyata, misalnya waktu penyusunan laporan sebelum vs sesudah, jumlah pengguna, dan jumlah IKT per bulan -->
-- Waktu menyusun laporan posisi preparatory: **… menit → … menit**
-- Dipakai oleh **… orang** (planner, PPIC, kepala seksi)
-- Memantau **± … IKT / bulan**
+Hasil trial 23 hari (Juli–Agustus 2026), dibandingkan periode sebelum sistem dipakai:
+
+| Indikator | Sebelum | Sesudah | Perubahan |
+|---|---|---|---|
+| Waste benang sulur | ±0,97 kg/hari | ±0,76 kg/hari | **−21,7%** |
+| Waktu tunggu sulur di mesin weaving | ±6 menit/hari | 0 menit/hari | **−100%** |
+
+- Progres, status, dan stok beam sulur yang sebelumnya dicatat di buku kini bisa dipantau real-time oleh planner, PPIC, dan weaving.
+- Sistem dilengkapi user manual dan menjadi standar kerja modul monitoring sulur.
 
 ## Screenshot & demo
 
